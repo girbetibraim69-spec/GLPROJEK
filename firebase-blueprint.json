@@ -1,0 +1,167 @@
+{
+  "entities": {
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized Google user granted owner/admin privileges for the GLPROJECT workspace.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "admin"] },
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "addedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "workspaceId", "addedByUid", "createdAt", "updatedAt"]
+    },
+    "PublicWorkspace": {
+      "title": "PublicWorkspace",
+      "description": "Public storefront configuration, branding, services, pricelist, partners, and contacts synced across all devices.",
+      "type": "object",
+      "properties": {
+        "visibility": { "type": "string", "enum": ["public"] },
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "brandTagline": { "type": "string", "maxLength": 200 },
+        "officeAddress": { "type": "string", "maxLength": 300 },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "uiTheme": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "publicSettings": { "type": "object" },
+        "statsInvoiceCount": { "type": "number" },
+        "clientUpdatedAt": { "type": "number" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "syncKey": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visibility", "brandName", "brandTagline", "officeAddress", "theme", "uiTheme", "publicSettings", "statsInvoiceCount", "clientUpdatedAt", "updatedByUid", "syncKey", "createdAt", "updatedAt"]
+    },
+    "PrivateWorkspace": {
+      "title": "PrivateWorkspace",
+      "description": "Private admin workspace configuration including bank accounts, invoice settings, categories, sidebar menus, and internal workspace accounts.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "privateSettings": { "type": "object" },
+        "workspaceUsers": { "type": "array" },
+        "clientUpdatedAt": { "type": "number" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "syncKey": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "privateSettings", "workspaceUsers", "clientUpdatedAt", "updatedByUid", "syncKey", "createdAt", "updatedAt"]
+    },
+    "PublicEvent": {
+      "title": "PublicEvent",
+      "description": "Publicly visible booked event calendar item without client PII.",
+      "type": "object",
+      "properties": {
+        "visibility": { "type": "string", "enum": ["public", "archived"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "date": { "type": "string", "maxLength": 40 },
+        "time": { "type": "string", "maxLength": 40 },
+        "location": { "type": "string", "maxLength": 200 },
+        "pic": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "maxLength": 80 },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "syncKey": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visibility", "title", "date", "time", "location", "pic", "status", "updatedByUid", "syncKey", "createdAt", "updatedAt"]
+    },
+    "PublicPortfolioItem": {
+      "title": "PublicPortfolioItem",
+      "description": "Individual portfolio gallery showcase item stored as its own document.",
+      "type": "object",
+      "properties": {
+        "visibility": { "type": "string", "enum": ["public", "archived"] },
+        "orderIndex": { "type": "number" },
+        "title": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 100 },
+        "caption": { "type": "string", "maxLength": 600 },
+        "imageData": { "type": "string", "maxLength": 750000 },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "syncKey": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visibility", "orderIndex", "title", "category", "caption", "imageData", "updatedByUid", "syncKey", "createdAt", "updatedAt"]
+    },
+    "PublicDeliverable": {
+      "title": "PublicDeliverable",
+      "description": "Client project deliverable showcase item accessible via project lookup.",
+      "type": "object",
+      "properties": {
+        "visibility": { "type": "string", "enum": ["public", "archived"] },
+        "orderIndex": { "type": "number" },
+        "itemData": { "type": "object" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "syncKey": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visibility", "orderIndex", "itemData", "updatedByUid", "syncKey", "createdAt", "updatedAt"]
+    },
+    "WorkspaceRecord": {
+      "title": "WorkspaceRecord",
+      "description": "Private studio record document (transaction, invoice, or internal event booking).",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "recordType": { "type": "string", "enum": ["transaction", "invoice", "event", "member"] },
+        "orderIndex": { "type": "number" },
+        "payload": { "type": "object" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "syncKey": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "recordType", "orderIndex", "payload", "updatedByUid", "syncKey", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Authorized Google admin accounts for the GLPROJECT workspace."
+    },
+    "/workspace_public/{docId}": {
+      "schema": { "$ref": "#/entities/PublicWorkspace" },
+      "description": "Public storefront configuration and studio metadata synced across all devices."
+    },
+    "/public_events/{eventId}": {
+      "schema": { "$ref": "#/entities/PublicEvent" },
+      "description": "Public booked event schedule entries visible to visitors on all devices."
+    },
+    "/public_portfolio/{itemId}": {
+      "schema": { "$ref": "#/entities/PublicPortfolioItem" },
+      "description": "Public portfolio gallery items."
+    },
+    "/public_deliverables/{itemId}": {
+      "schema": { "$ref": "#/entities/PublicDeliverable" },
+      "description": "Public client deliverable project entries."
+    },
+    "/workspaces/{workspaceKey}/private/{docId}": {
+      "schema": { "$ref": "#/entities/PrivateWorkspace" },
+      "description": "Scoped private workspace configuration, bank accounts, and internal workspace users synced across admin devices."
+    },
+    "/workspaces/{workspaceKey}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WorkspaceRecord" },
+      "description": "Scoped financial income and expense records synced across admin devices."
+    },
+    "/workspaces/{workspaceKey}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/WorkspaceRecord" },
+      "description": "Scoped studio invoices and quotations synced across admin devices."
+    },
+    "/workspaces/{workspaceKey}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/WorkspaceRecord" },
+      "description": "Scoped full internal event bookings synced across admin devices."
+    },
+    "/workspaces/{workspaceKey}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/WorkspaceRecord" },
+      "description": "Registered client/member accounts synced across admin and member devices."
+    }
+  }
+}

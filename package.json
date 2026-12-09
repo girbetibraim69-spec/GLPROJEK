@@ -1,0 +1,19 @@
+{
+  "name": "glproject-studio-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check cloud-sync-core.js && node --check cloud-sync.js",
+    "lint": "node --check server.js && node --check cloud-sync-core.js && node --check cloud-sync.js && npx eslint firestore.rules"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "eslint": "^10.16.0"
+  }
+}

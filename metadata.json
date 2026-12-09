@@ -1,0 +1,8 @@
+{
+  "name": "GLPROJECT Studio Event & Visual Workspace",
+  "description": "Studio event management, visual portfolio, pricelist, and invoice workspace for GLPROJECT.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

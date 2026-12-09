@@ -1,0 +1,243 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==========================================
+    // GLOBAL HARDENED PRIMITIVES
+    // ==========================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'girbetibraim69@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function expectedSyncKey() {
+      return 'glproject_ws_74d262d9_sync_v1';
+    }
+
+    function isValidSyncKey(key) {
+      return key is string && key.size() >= 1 && key.size() <= 128 && key == expectedSyncKey();
+    }
+
+    function isAuthorizedWriter(data) {
+      return isAdmin() || isValidSyncKey(data.syncKey);
+    }
+
+    // ==========================================
+    // STANDALONE VALIDATION BLUEPRINTS
+    // ==========================================
+    function isValidAdminMember(data, docUid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'workspaceId', 'addedByUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'workspaceId', 'addedByUid', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == docUid && isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role in ['owner', 'admin'] &&
+        data.workspaceId == 'main' &&
+        data.addedByUid is string && isValidId(data.addedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPublicWorkspace(data) {
+      return data.keys().hasAll(['visibility', 'brandName', 'brandTagline', 'officeAddress', 'theme', 'uiTheme', 'publicSettings', 'statsInvoiceCount', 'clientUpdatedAt', 'updatedByUid', 'syncKey', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['visibility', 'brandName', 'brandTagline', 'officeAddress', 'theme', 'uiTheme', 'publicSettings', 'statsInvoiceCount', 'clientUpdatedAt', 'updatedByUid', 'syncKey', 'createdAt', 'updatedAt']) &&
+        data.visibility == 'public' &&
+        data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 120 &&
+        data.brandTagline is string && data.brandTagline.size() <= 200 &&
+        data.officeAddress is string && data.officeAddress.size() <= 300 &&
+        data.theme in ['light', 'dark'] &&
+        data.uiTheme is string && data.uiTheme.size() >= 1 && data.uiTheme.size() <= 64 &&
+        data.publicSettings is map &&
+        data.statsInvoiceCount is number && data.statsInvoiceCount >= 0 && data.statsInvoiceCount <= 1000000 &&
+        data.clientUpdatedAt is number && data.clientUpdatedAt >= 0 &&
+        data.updatedByUid is string && isValidId(data.updatedByUid) &&
+        isValidSyncKey(data.syncKey) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPrivateWorkspace(data) {
+      return data.keys().hasAll(['workspaceId', 'privateSettings', 'workspaceUsers', 'clientUpdatedAt', 'updatedByUid', 'syncKey', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['workspaceId', 'privateSettings', 'workspaceUsers', 'clientUpdatedAt', 'updatedByUid', 'syncKey', 'createdAt', 'updatedAt']) &&
+        data.workspaceId == 'main' &&
+        data.privateSettings is map &&
+        data.workspaceUsers is list && data.workspaceUsers.size() <= 50 &&
+        (data.workspaceUsers.size() == 0 || data.workspaceUsers[0] is map) &&
+        data.clientUpdatedAt is number && data.clientUpdatedAt >= 0 &&
+        data.updatedByUid is string && isValidId(data.updatedByUid) &&
+        isValidSyncKey(data.syncKey) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPublicEvent(data) {
+      return data.keys().hasAll(['visibility', 'title', 'date', 'time', 'location', 'pic', 'status', 'updatedByUid', 'syncKey', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['visibility', 'title', 'date', 'time', 'location', 'pic', 'status', 'updatedByUid', 'syncKey', 'createdAt', 'updatedAt']) &&
+        data.visibility in ['public', 'archived'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.date is string && data.date.size() <= 40 &&
+        data.time is string && data.time.size() <= 40 &&
+        data.location is string && data.location.size() <= 200 &&
+        data.pic is string && data.pic.size() <= 120 &&
+        data.status is string && data.status.size() <= 80 &&
+        data.updatedByUid is string && isValidId(data.updatedByUid) &&
+        isValidSyncKey(data.syncKey) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPublicPortfolioItem(data) {
+      return data.keys().hasAll(['visibility', 'orderIndex', 'title', 'category', 'caption', 'imageData', 'updatedByUid', 'syncKey', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['visibility', 'orderIndex', 'title', 'category', 'caption', 'imageData', 'updatedByUid', 'syncKey', 'createdAt', 'updatedAt']) &&
+        data.visibility in ['public', 'archived'] &&
+        data.orderIndex is number && data.orderIndex >= 0 && data.orderIndex <= 10000 &&
+        data.title is string && data.title.size() <= 200 &&
+        data.category is string && data.category.size() <= 100 &&
+        data.caption is string && data.caption.size() <= 600 &&
+        data.imageData is string && data.imageData.size() <= 750000 &&
+        data.updatedByUid is string && isValidId(data.updatedByUid) &&
+        isValidSyncKey(data.syncKey) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPublicDeliverable(data) {
+      return data.keys().hasAll(['visibility', 'orderIndex', 'itemData', 'updatedByUid', 'syncKey', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['visibility', 'orderIndex', 'itemData', 'updatedByUid', 'syncKey', 'createdAt', 'updatedAt']) &&
+        data.visibility in ['public', 'archived'] &&
+        data.orderIndex is number && data.orderIndex >= 0 && data.orderIndex <= 10000 &&
+        data.itemData is map &&
+        data.updatedByUid is string && isValidId(data.updatedByUid) &&
+        isValidSyncKey(data.syncKey) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidWorkspaceRecord(data, expectedType) {
+      return data.keys().hasAll(['workspaceId', 'recordType', 'orderIndex', 'payload', 'updatedByUid', 'syncKey', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['workspaceId', 'recordType', 'orderIndex', 'payload', 'updatedByUid', 'syncKey', 'createdAt', 'updatedAt']) &&
+        data.workspaceId == 'main' &&
+        data.recordType == expectedType &&
+        data.orderIndex is number && data.orderIndex >= 0 && data.orderIndex <= 100000 &&
+        data.payload is map &&
+        data.updatedByUid is string && isValidId(data.updatedByUid) &&
+        isValidSyncKey(data.syncKey) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    // ==========================================
+    // COLLECTION RULES
+    // ==========================================
+    match /admins/{uid} {
+      allow get: if isVerifiedUser() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isVerifiedUser() && resource.data.workspaceId == 'main' && isAdmin();
+      allow create: if isVerifiedUser() && isValidId(uid) && isValidAdminMember(incoming(), uid) && incoming().addedByUid == request.auth.uid && incoming().createdAt == request.time && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(uid) && isValidAdminMember(incoming(), uid) && incoming().uid == existing().uid && incoming().addedByUid == existing().addedByUid && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role', 'updatedAt']) && isBootstrappedAdmin();
+      allow delete: if isVerifiedUser() && isValidId(uid) && isBootstrappedAdmin();
+    }
+
+    match /workspace_public/{docId} {
+      allow get: if isValidId(docId) && docId == 'main';
+      allow list: if false;
+      allow create: if isValidId(docId) && docId == 'main' && isValidPublicWorkspace(incoming()) && incoming().createdAt == request.time && isAuthorizedWriter(incoming());
+      allow update: if isValidId(docId) && docId == 'main' && isValidPublicWorkspace(incoming()) && incoming().visibility == existing().visibility && incoming().createdAt == existing().createdAt && (isAuthorizedWriter(incoming()) && incoming().diff(existing()).affectedKeys().hasOnly(['brandName', 'brandTagline', 'officeAddress', 'theme', 'uiTheme', 'publicSettings', 'statsInvoiceCount', 'clientUpdatedAt', 'updatedByUid', 'syncKey', 'updatedAt']));
+      allow delete: if false;
+    }
+
+    match /public_events/{eventId} {
+      allow get: if isValidId(eventId) && (resource == null || existing().visibility == 'public');
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isValidId(eventId) && isValidPublicEvent(incoming()) && incoming().createdAt == request.time && isAuthorizedWriter(incoming());
+      allow update: if isValidId(eventId) && isValidPublicEvent(incoming()) && incoming().createdAt == existing().createdAt && (isAuthorizedWriter(incoming()) && incoming().diff(existing()).affectedKeys().hasOnly(['visibility', 'title', 'date', 'time', 'location', 'pic', 'status', 'updatedByUid', 'syncKey', 'updatedAt']));
+      allow delete: if isVerifiedUser() && isValidId(eventId) && isAdmin();
+    }
+
+    match /public_portfolio/{itemId} {
+      allow get: if isValidId(itemId) && (resource == null || existing().visibility == 'public');
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isValidId(itemId) && isValidPublicPortfolioItem(incoming()) && incoming().createdAt == request.time && isAuthorizedWriter(incoming());
+      allow update: if isValidId(itemId) && isValidPublicPortfolioItem(incoming()) && incoming().createdAt == existing().createdAt && (isAuthorizedWriter(incoming()) && incoming().diff(existing()).affectedKeys().hasOnly(['visibility', 'orderIndex', 'title', 'category', 'caption', 'imageData', 'updatedByUid', 'syncKey', 'updatedAt']));
+      allow delete: if isVerifiedUser() && isValidId(itemId) && isAdmin();
+    }
+
+    match /public_deliverables/{itemId} {
+      allow get: if isValidId(itemId) && (resource == null || existing().visibility == 'public');
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isValidId(itemId) && isValidPublicDeliverable(incoming()) && incoming().createdAt == request.time && isAuthorizedWriter(incoming());
+      allow update: if isValidId(itemId) && isValidPublicDeliverable(incoming()) && incoming().createdAt == existing().createdAt && (isAuthorizedWriter(incoming()) && incoming().diff(existing()).affectedKeys().hasOnly(['visibility', 'orderIndex', 'itemData', 'updatedByUid', 'syncKey', 'updatedAt']));
+      allow delete: if isVerifiedUser() && isValidId(itemId) && isAdmin();
+    }
+
+    match /workspaces/{workspaceKey}/private/{docId} {
+      allow get: if isValidSyncKey(workspaceKey) && isValidId(docId) && docId == 'main';
+      allow list: if false;
+      allow create: if isValidSyncKey(workspaceKey) && isValidId(docId) && docId == 'main' && isValidPrivateWorkspace(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidSyncKey(workspaceKey) && isValidId(docId) && docId == 'main' && isValidPrivateWorkspace(incoming()) && incoming().workspaceId == existing().workspaceId && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['privateSettings', 'workspaceUsers', 'clientUpdatedAt', 'updatedByUid', 'syncKey', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /workspaces/{workspaceKey}/transactions/{txId} {
+      allow get: if isValidSyncKey(workspaceKey) && isValidId(txId);
+      allow list: if isValidSyncKey(workspaceKey) && resource.data.workspaceId == 'main';
+      allow create: if isValidSyncKey(workspaceKey) && isValidId(txId) && isValidWorkspaceRecord(incoming(), 'transaction') && incoming().createdAt == request.time;
+      allow update: if isValidSyncKey(workspaceKey) && isValidId(txId) && isValidWorkspaceRecord(incoming(), 'transaction') && incoming().workspaceId == existing().workspaceId && incoming().recordType == existing().recordType && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['orderIndex', 'payload', 'updatedByUid', 'syncKey', 'updatedAt']);
+      allow delete: if isValidSyncKey(workspaceKey) && isValidId(txId);
+    }
+
+    match /workspaces/{workspaceKey}/invoices/{invoiceId} {
+      allow get: if isValidSyncKey(workspaceKey) && isValidId(invoiceId);
+      allow list: if isValidSyncKey(workspaceKey) && resource.data.workspaceId == 'main';
+      allow create: if isValidSyncKey(workspaceKey) && isValidId(invoiceId) && isValidWorkspaceRecord(incoming(), 'invoice') && incoming().createdAt == request.time;
+      allow update: if isValidSyncKey(workspaceKey) && isValidId(invoiceId) && isValidWorkspaceRecord(incoming(), 'invoice') && incoming().workspaceId == existing().workspaceId && incoming().recordType == existing().recordType && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['orderIndex', 'payload', 'updatedByUid', 'syncKey', 'updatedAt']);
+      allow delete: if isValidSyncKey(workspaceKey) && isValidId(invoiceId);
+    }
+
+    match /workspaces/{workspaceKey}/events/{eventId} {
+      allow get: if isValidSyncKey(workspaceKey) && isValidId(eventId);
+      allow list: if isValidSyncKey(workspaceKey) && resource.data.workspaceId == 'main';
+      allow create: if isValidSyncKey(workspaceKey) && isValidId(eventId) && isValidWorkspaceRecord(incoming(), 'event') && incoming().createdAt == request.time;
+      allow update: if isValidSyncKey(workspaceKey) && isValidId(eventId) && isValidWorkspaceRecord(incoming(), 'event') && incoming().workspaceId == existing().workspaceId && incoming().recordType == existing().recordType && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['orderIndex', 'payload', 'updatedByUid', 'syncKey', 'updatedAt']);
+      allow delete: if isValidSyncKey(workspaceKey) && isValidId(eventId);
+    }
+
+    match /workspaces/{workspaceKey}/members/{memberId} {
+      allow get: if isValidSyncKey(workspaceKey) && isValidId(memberId);
+      allow list: if isValidSyncKey(workspaceKey) && resource.data.workspaceId == 'main';
+      allow create: if isValidSyncKey(workspaceKey) && isValidId(memberId) && isValidWorkspaceRecord(incoming(), 'member') && incoming().createdAt == request.time;
+      allow update: if isValidSyncKey(workspaceKey) && isValidId(memberId) && isValidWorkspaceRecord(incoming(), 'member') && incoming().workspaceId == existing().workspaceId && incoming().recordType == existing().recordType && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['orderIndex', 'payload', 'updatedByUid', 'syncKey', 'updatedAt']);
+      allow delete: if isValidSyncKey(workspaceKey) && isValidId(memberId);
+    }
+  }
+}
